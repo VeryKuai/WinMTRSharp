@@ -1,128 +1,133 @@
-﻿using System.Collections.Generic;
+using System;
+using System.Collections.Generic;
 using System.Net;
-using ARSoft.Tools.Net;
-using ARSoft.Tools.Net.Dns;
+using System.Net.Sockets;
+using System.Linq;
 
 namespace WinMTRSharp.Network
 {
     class MtrAsnPtr
     {
-        private struct PtrHostType
-        {
-            public string Ptr;
-            public string Host;
-        };
-        private struct AsnHostType
-        {
-            public string Asn;
-            public string Host;
-        };
-        private static SynchronizedCollection<PtrHostType> ptrHosts { set; get; } = new SynchronizedCollection<PtrHostType> { };
-        private static SynchronizedCollection<AsnHostType> asnHosts { set; get; } = new SynchronizedCollection<AsnHostType> { };
+        private struct PtrHostType { public string Ptr; public string Host; }
+        private struct AsnHostType { public string Asn; public string Host; }
 
-        private DnsStubResolver internalResolver;
-        public MtrAsnPtr(DnsStubResolver resolver)
+        private static List<PtrHostType> ptrHosts = new List<PtrHostType>();
+        private static List<AsnHostType> asnHosts = new List<AsnHostType>();
+        private static readonly object ptrHostsLock = new object();
+        private static readonly object asnHostsLock = new object();
+
+        private CustomDnsResolver internalResolver;
+
+        public MtrAsnPtr(CustomDnsResolver resolver)
         {
-            internalResolver = resolver;
+            internalResolver = resolver ?? throw new ArgumentNullException(nameof(resolver));
         }
 
-        public string ParsePtr(string Host)
+        public string ParsePtr(string host)
         {
-            string PtrRet = string.Empty;
-
-            if (IPAddress.TryParse(Host, out IPAddress ip))
+            if (IPAddress.TryParse(host, out IPAddress ip))
             {
-                string reversedHost = IPAddressExtensions.GetReverseLookupDomain(ip).ToString();
-                if (string.IsNullOrEmpty(reversedHost))
-                    return string.Empty;
-
-                lock (ptrHosts.SyncRoot)
+                lock (ptrHostsLock)
                 {
-                    if (ptrHosts.Count < 0)
+                    foreach (PtrHostType ptrHost in ptrHosts)
+                        if (ptrHost.Host == host) return ptrHost.Ptr;
+                }
+
+                string ptrRet = string.Empty;
+                try
+                {
+                    IPHostEntry hostEntry = Dns.GetHostEntry(ip);
+                    if (hostEntry != null && hostEntry.HostName != null)
+                        ptrRet = hostEntry.HostName.Trim('.');
+                }
+                catch (Exception ex)
+                {
+                    System.Diagnostics.Debug.WriteLine($"PTR 查询失败 ({host}): {ex.Message}");
+                }
+
+                if (!string.IsNullOrEmpty(ptrRet))
+                {
+                    lock (ptrHostsLock)
                     {
                         foreach (PtrHostType ptrHost in ptrHosts)
-                        {
-                            if (ptrHost.Host == Host)
-                                return ptrHost.Ptr;
-                        }
+                            if (ptrHost.Host == host) return ptrRet;
+                        PtrHostType newPtrHost = new PtrHostType { Ptr = ptrRet, Host = host };
+                        ptrHosts.Add(newPtrHost);
                     }
                 }
-
-                try
-                {
-                    List<PtrRecord> records = internalResolver.Resolve<PtrRecord>(reversedHost, RecordType.Ptr);
-                    if (records.Count > 0)
-                    {
-                        string result = records[0].PointerDomainName.ToString().TrimEnd('.');
-                        if (!string.IsNullOrEmpty(result))
-                        {
-                            PtrRet = result;
-                            PtrHostType newPtrHost = new PtrHostType();
-                            newPtrHost.Ptr = PtrRet;
-                            newPtrHost.Host = Host;
-                            lock (ptrHosts.SyncRoot)
-                            {
-                                ptrHosts.Add(newPtrHost);
-                            }
-                        }
-                    }
-                }
-                catch
-                { }
+                return ptrRet;
             }
-
-            return PtrRet;
+            return string.Empty;
         }
 
-        public string ParseAsn(string Host)
+        public string ParseAsn(string host)
         {
-            string AsnRet = string.Empty;
-
-            if (IPAddress.TryParse(Host, out IPAddress ip))
+            if (IPAddress.TryParse(host, out IPAddress ip))
             {
-                string reversedHost = IPAddressExtensions.GetReverseLookupDomain(ip).ToString();
-                if (string.IsNullOrEmpty(reversedHost))
-                    return string.Empty;
+                string asnDomain = GetAsnLookupDomain(ip);
+                if (string.IsNullOrEmpty(asnDomain)) return string.Empty;
 
-                reversedHost = reversedHost.Replace(".in-addr.arpa", ".origin.asn.cymru.com");
-                reversedHost = reversedHost.Replace(".ip6.arpa", ".origin6.asn.cymru.com");
-
-                lock (asnHosts.SyncRoot)
+                lock (asnHostsLock)
                 {
-                    if (asnHosts.Count < 0)
-                    {
-                        foreach (AsnHostType asnHost in asnHosts)
-                        {
-                            if (asnHost.Host == Host)
-                                return asnHost.Asn;
-                        }
-                    }
+                    foreach (AsnHostType asnHost in asnHosts)
+                        if (asnHost.Host == host) return asnHost.Asn;
                 }
 
+                string asnRet = string.Empty;
                 try
                 {
-                    List<TxtRecord> records = internalResolver.Resolve<TxtRecord>(reversedHost, RecordType.Txt);
-                    if (records.Count > 0)
+                    List<string> txtRecords = internalResolver.QueryTxt(asnDomain);
+                    if (txtRecords.Count > 0)
                     {
-                        string result = records[0].TextData.Split('|')[0];
-                        if (!string.IsNullOrEmpty(result))
-                        {
-                            AsnRet = "AS" + result;
-                            AsnHostType newAsnHost = new AsnHostType();
-                            newAsnHost.Asn = AsnRet;
-                            newAsnHost.Host = Host;
-                            lock (asnHosts.SyncRoot)
-                            {
-                                asnHosts.Add(newAsnHost);
-                            }
-                        }
+                        string result = txtRecords[0].Split('|')[0].Trim();
+                        if (!string.IsNullOrEmpty(result)) asnRet = "AS" + result;
                     }
                 }
-                catch
-                { }
-            }
+                catch (Exception ex)
+                {
+                    System.Diagnostics.Debug.WriteLine($"ASN 查询失败 ({host}): {ex.Message}");
+                }
 
-            return AsnRet;
+                if (!string.IsNullOrEmpty(asnRet))
+                {
+                    lock (asnHostsLock)
+                    {
+                        foreach (AsnHostType asnHost in asnHosts)
+                            if (asnHost.Host == host) return asnRet;
+                        AsnHostType newAsnHost = new AsnHostType { Asn = asnRet, Host = host };
+                        asnHosts.Add(newAsnHost);
+                    }
+                }
+                return asnRet;
+            }
+            return string.Empty;
+        }
+
+        private string GetAsnLookupDomain(IPAddress ip)
+        {
+            try
+            {
+                byte[] bytes = ip.GetAddressBytes();
+                if (ip.AddressFamily == AddressFamily.InterNetwork)
+                {
+                    Array.Reverse(bytes);
+                    return string.Join(".", bytes) + ".origin.asn.cymru.com";
+                }
+                else if (ip.AddressFamily == AddressFamily.InterNetworkV6)
+                {
+                    var nibbles = new List<char>();
+                    for (int i = bytes.Length - 1; i >= 0; i--)
+                    {
+                        int high = (bytes[i] >> 4) & 0x0F;
+                        int low = bytes[i] & 0x0F;
+                        nibbles.Add(high.ToString("x")[0]);
+                        nibbles.Add(low.ToString("x")[0]);
+                    }
+                    return string.Join(".", nibbles) + ".origin6.asn.cymru.com";
+                }
+            }
+            catch { }
+            return string.Empty;
         }
     }
 }

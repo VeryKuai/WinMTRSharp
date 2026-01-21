@@ -15,7 +15,6 @@ using QQWry;
 using Microsoft.Win32;
 using System.Text;
 using System.IO;
-using ARSoft.Tools.Net.Dns;
 
 namespace WinMTRSharp
 {
@@ -30,27 +29,53 @@ namespace WinMTRSharp
 
         private static QQWryLocator QQWry;
         private static MtrIcmp MtrIcmpTrace;
-        private static CustomDnsResolver CustomDnsResolver = new CustomDnsResolver();
-        private static MtrAsnPtr MtrAsnPtr = new MtrAsnPtr(CustomDnsResolver.resolver);
-        private static SynchronizedCollection<MtrResultItem> MtrResultList;
+        private static CustomDnsResolver AsnResolver;
+        private static MtrAsnPtr MtrAsnPtr;
+        // 改用普通 List + 手动锁，避免 SynchronizedCollection 的冗余同步
+        private static List<MtrResultItem> MtrResultList;
         private static MtrRuntimeParams rtParams = new MtrRuntimeParams();
+        private static readonly object mtrResultListLock = new object();
         private static System.Timers.Timer TracerTimer = new System.Timers.Timer();
         private static System.Timers.Timer DisplayTimer = new System.Timers.Timer();
+        private static System.Timers.Timer AnimationTimer = new System.Timers.Timer();
+        private static readonly object listViewLock = new object();  // 专门的 ListView 锁对象
         private static int asColumnWidth = 60;
 
+        // 动画相关 - Braille pattern spinner
+        private static int animationIndex = 0;
+        private static readonly string[] animationChars = { "⣷", "⣯", "⣟", "⡿", "⢿", "⣻", "⣽", "⣾" };
+
+        // 常量定义
         private readonly double MTR_TIMEDOUT = double.NegativeInfinity;
-        private readonly int MAX_STDEV = 200;
         private readonly int MAX_LRU = 10;
         private readonly string ASNUMBER_COLUMN = "AS";
+        private const int MAX_HOPES = 30;  // 默认最大跳数
+        private const int FIRST_HOP_SAMPLING_DIVISOR = 2;  // 第1跳采样率（1/2）
+        private const int ROUTE_LOOP_THRESHOLD = 3;  // 路由循环检测阈值
+        private const int MAX_SLEEP_TIME = 30;  // 最大线程休眠时间（ms）
+        private const int MIN_DISPLAY_INTERVAL = 500;  // 最小显示间隔（ms）
 
-        private struct MtrRuntimeParams
+        private class MtrRuntimeParams
         {
             public bool ipv6;
             public string hostName;
             public long firstHopCount;
             public int maxHop;
             public int traceCount;
-        };
+        }
+
+        private void Animation_Tick(object sender, ElapsedEventArgs e)
+        {
+            if (this.InvokeRequired)
+            {
+                this.Invoke(new MethodInvoker(() => toolStripStatusLabelAnimation.Text = animationChars[animationIndex]));
+            }
+            else
+            {
+                toolStripStatusLabelAnimation.Text = animationChars[animationIndex];
+            }
+            animationIndex = (animationIndex + 1) % animationChars.Length;
+        }
 
         private void Tracer(object sender, ElapsedEventArgs e)
         {
@@ -69,118 +94,142 @@ namespace WinMTRSharp
                     try
 #endif
                     {
-                        if (MtrResultList[Num].Sent > rtParams.traceCount)
-                            return;
-
-                        if (Hop == 1)
+#if DEBUG
+                        try
+#endif
                         {
-                            long firstHopCount = rtParams.firstHopCount;
-                            rtParams.firstHopCount = firstHopCount + 1L;
-                            if (firstHopCount % 2L != 0L)
-                            {
+                            if (MtrResultList[Num].Sent > rtParams.traceCount)
                                 return;
-                            }
-                        }
 
-                        string NewHost = MtrIcmpTrace.GetRouterIpByHop(Hop);
-                        MtrResultList[Num].Hop = Hop;
-
-                        if (!string.IsNullOrEmpty(NewHost))
-                            MtrResultList[Num].Host = NewHost;
-
-                        double LastPing = MtrIcmpTrace.GetDestRttByHop(Hop);
-                        double BestPing = MtrResultList[Num].Best;
-                        double WrstPing = MtrResultList[Num].Wrst;
-                        double BestPingCbrt = BestPing;
-
-                        MtrResultList[Num].Last = LastPing;
-
-                        if (BestPing == MTR_TIMEDOUT)
-                        {
-                            BestPingCbrt = MtrOptions.Timeout;
-                        }
-                        if (LastPing < BestPingCbrt && LastPing != MTR_TIMEDOUT)
-                        {
-                            MtrResultList[Num].Best = LastPing;
-                        }
-                        if (LastPing > WrstPing)
-                        {
-                            MtrResultList[Num].Wrst = LastPing;
-                        }
-
-                        object syncRoot = MtrResultList[Num].Rtts.SyncRoot;
-                        lock (syncRoot)
-                        {
-                            if (LastPing > MTR_TIMEDOUT)
+                            if (Hop == 1)
                             {
-                                if (MtrResultList[Num].Rtts.Count < MAX_STDEV)
+                                long firstHopCount = Interlocked.Read(ref rtParams.firstHopCount);
+                                Interlocked.Exchange(ref rtParams.firstHopCount, firstHopCount + 1L);
+                                if (firstHopCount % FIRST_HOP_SAMPLING_DIVISOR != 0L)
                                 {
-                                    MtrResultList[Num].Rtts.Add(LastPing);
+                                    return;
+                                }
+                            }
+
+                            MtrIcmp localIcmp = new MtrIcmp(MtrOptions.PacketSize);
+                            localIcmp.HostName = rtParams.hostName;
+                            localIcmp.Timeout = MtrOptions.Timeout;
+
+                            string NewHost = localIcmp.GetRouterIpByHop(Hop);
+                            double LastPing = localIcmp.GetDestRttByHop(Hop);
+
+                            lock (mtrResultListLock)
+                            {
+                                if (Num < 0 || Num >= MtrResultList.Count)
+                                    return;
+
+                                MtrResultList[Num].Hop = Hop;
+
+                                if (!string.IsNullOrEmpty(NewHost))
+                                    MtrResultList[Num].Host = NewHost;
+
+                                double BestPing = MtrResultList[Num].Best;
+                                double WrstPing = MtrResultList[Num].Wrst;
+
+                                MtrResultList[Num].Last = LastPing;
+
+                                long sentCount = System.Threading.Interlocked.Increment(ref MtrResultList[Num].Sent);
+
+                                // 使用 WinMTR v0.92 的逻辑：第一次发送（xmit==1）时无条件更新 best
+                                if (BestPing > LastPing || sentCount == 1)
+                                {
+                                    if (LastPing != MTR_TIMEDOUT)
+                                    {
+                                        MtrResultList[Num].Best = LastPing;
+                                    }
+                                }
+                                if (LastPing > WrstPing)
+                                {
+                                    MtrResultList[Num].Wrst = LastPing;
+                                }
+
+                                if (LastPing > MTR_TIMEDOUT)
+                                {
+                                    MtrResultList[Num].AddRtt(LastPing);
+                                }
+
+                                lock (MtrResultList[Num].RttsLock)
+                                {
+                                    if (MtrResultList[Num].Rtts.Count > 0)
+                                    {
+                                        MtrResultList[Num].Avg = Math.Round(MtrResultList[Num].TotalRtt / MtrResultList[Num].Rtts.Count, 1);
+                                    }
+
+                                    if (MtrResultList[Num].Rtts.Count > 1)
+                                    {
+                                        MtrResultList[Num].StDev = Math.Round(MtrResultList[Num].Rtts.StandardDeviation(), 1);
+                                    }
+                                }
+
+                                int recv;
+                                if (LastPing == MTR_TIMEDOUT)
+                                {
+                                    recv = MtrResultList[Num].Recv;
                                 }
                                 else
                                 {
-                                    MtrResultList[Num].Rtts.RemoveAt(0);
-                                    MtrResultList[Num].Rtts.Add(LastPing);
+                                    recv = System.Threading.Interlocked.Increment(ref MtrResultList[Num].Recv);
+                                }
+
+                                long loCn = sentCount - recv;
+
+                                MtrResultList[Num].Loss = Math.Round((loCn / (float)sentCount) * 100, 1);
+                            }
+
+                            bool shouldQueryGeoIP = QQWryLocator.IsOkay && MtrOptions.EnableGeoIP && !rtParams.ipv6;
+                            if (shouldQueryGeoIP && !string.IsNullOrEmpty(MtrResultList[Num].Host) && IPAddress.TryParse(MtrResultList[Num].Host, out _))
+                            {
+                                try
+                                {
+                                    IPLocation Location = QQWry.Query(MtrResultList[Num].Host);
+                                    if (Location.Success)
+                                        MtrResultList[Num].Geo = Location.Country + " " + Location.Local;
+                                }
+                                catch (Exception ex)
+                                {
+                                    System.Diagnostics.Debug.WriteLine($"GeoIP 查询失败: {ex.Message}");
                                 }
                             }
 
-                            if (MtrResultList[Num].Rtts.Count > 0)
+                            if (!string.IsNullOrEmpty(MtrResultList[Num].Host) && IPAddress.TryParse(MtrResultList[Num].Host, out _))
                             {
-                                MtrResultList[Num].Avg = Math.Round(MtrResultList[Num].Rtts.ToList().Average(), 1);
-                            }
-
-                            if (MtrResultList[Num].Rtts.Count > 1)
-                            {
-                                MtrResultList[Num].StDev = Math.Round(MtrResultList[Num].Rtts.ToList().StandardDeviation(), 1);
+                                try
+                                {
+                                    if (!MtrOptions.NoDns)
+                                        MtrResultList[Num].HostPtr = MtrAsnPtr.ParsePtr(MtrResultList[Num].Host);
+                                    if (MtrOptions.AsLookup)
+                                        MtrResultList[Num].Asn = MtrAsnPtr.ParseAsn(MtrResultList[Num].Host);
+                                }
+                                catch (Exception ex)
+                                {
+                                    System.Diagnostics.Debug.WriteLine($"DNS/ASN 查询失败: {ex.Message}");
+                                }
                             }
                         }
-
-                        if (LastPing == MTR_TIMEDOUT)
-                            MtrResultList[Num].LoCn++;
-                        else
-                            MtrResultList[Num].Recv++;
-
-                        long TotalSent = ++MtrResultList[Num].Sent;
-                        float LossCount = MtrResultList[Num].LoCn;
-
-                        MtrResultList[Num].Loss = Math.Round((LossCount / TotalSent) * 100, 1);
-
-                        bool shouldQueryGeoIP = QQWryLocator.IsOkay && MtrOptions.EnableGeoIP && !rtParams.ipv6;
-                        if (shouldQueryGeoIP && IPAddress.TryParse(MtrResultList[Num].Host, out _))
+#if DEBUG
+                        catch (Exception ex)
                         {
-                            try
-                            {
-                                IPLocation Location = QQWry.Query(MtrResultList[Num].Host);
-                                MtrResultList[Num].Geo = Location.Country + " " + Location.Local;
-                            }
-                            catch
-                            { }
+                            System.Diagnostics.Debug.WriteLine($"Tracer 线程异常 (Hop {Hop}): {ex.Message}");
                         }
-
-                        if (IPAddress.TryParse(MtrResultList[Num].Host, out _))
-                        {
-                            try
-                            {
-                                if (!MtrOptions.NoDns)
-                                    MtrResultList[Num].HostPtr = MtrAsnPtr.ParsePtr(MtrResultList[Num].Host);
-                                if (MtrOptions.AsLookup)
-                                    MtrResultList[Num].Asn = MtrAsnPtr.ParseAsn(MtrResultList[Num].Host);
-                            }
-                            catch
-                            { }
-                        }
+#endif
                     }
 #if !DEBUG
                     catch { }
 #endif
                 }).Start();
 
-                int sleeptime = (int)Math.Floor(Math.Min(30f, (MtrOptions.Interval / maxhop) / 2f));
+                int sleeptime = (int)Math.Floor(Math.Min((float)MAX_SLEEP_TIME, (MtrOptions.Interval / maxhop) / 2f));
                 Thread.Sleep(sleeptime);
             }
 
-            rtParams.traceCount++;
-            if (TracerTimer.Enabled && rtParams.traceCount >= MtrOptions.CountSize)
+            Interlocked.Increment(ref rtParams.traceCount);
+            int currentTraceCount = Interlocked.CompareExchange(ref rtParams.traceCount, 0, 0);
+            if (TracerTimer.Enabled && currentTraceCount >= MtrOptions.CountSize)
             {
                 MtrStop(sender, null);
                 MessageBox.Show("路由追踪已结束", Application.ProductName, MessageBoxButtons.OK, MessageBoxIcon.Information);
@@ -189,18 +238,44 @@ namespace WinMTRSharp
         }
         private void Display(object sender, ElapsedEventArgs e)
         {
-            int MtrResultListLength = MtrResultList.Count();
-            ListViewItem[] listViewItems = new ListViewItem[MtrResultListLength];
+            int MtrResultListLength;
+            ListViewItem[] listViewItems;
 
-            for (int i = 0; i < MtrResultListLength; i++)
+            lock (mtrResultListLock)
             {
-                int Num = i;
+                MtrResultListLength = MtrResultList.Count();
+                listViewItems = new ListViewItem[MtrResultListLength];
 
-                MtrResultItem Item = MtrResultList[Num];
+                int consecutiveSameIP = 0;
 
-                if (MtrOptions.AsLookup)
+                for (int i = 0; i < MtrResultListLength; i++)
                 {
-                    string[] row = new string[] {
+                    int Num = i;
+                    MtrResultItem Item = MtrResultList[Num];
+
+                    // 路由循环检测：检查连续重复的 IP 地址
+                    if (i > 0 && !string.IsNullOrEmpty(Item.Host))
+                    {
+                        if (Item.Host == MtrResultList[i - 1].Host)
+                        {
+                            consecutiveSameIP++;
+                        }
+                        else
+                        {
+                            consecutiveSameIP = 0;
+                        }
+
+                        // 如果连续出现 3 次相同的 IP，认为检测到路由循环
+                        if (consecutiveSameIP >= ROUTE_LOOP_THRESHOLD)
+                        {
+                            rtParams.maxHop = i;
+                            break;
+                        }
+                    }
+
+                    if (MtrOptions.AsLookup)
+                    {
+                        string[] row = new string[] {
                         Item.Hop == 0 ? "?" : Item.Hop.ToString("D"),
                         string.IsNullOrEmpty(Item.Asn) ? "AS???" : Item.Asn,
                         (!MtrOptions.NoDns && !string.IsNullOrEmpty(Item.HostPtr)) ? Item.HostPtr :
@@ -216,11 +291,11 @@ namespace WinMTRSharp
                         !MtrOptions.EnableGeoIP ? "暂缺" :
                             (string.IsNullOrEmpty(Item.Geo) ? string.Empty : Item.Geo)
                     };
-                    listViewItems[i] = new ListViewItem(row);
-                }
-                else
-                {
-                    string[] row = new string[] {
+                        listViewItems[i] = new ListViewItem(row);
+                    }
+                    else
+                    {
+                        string[] row = new string[] {
                         Item.Hop == 0 ? "?" : Item.Hop.ToString("D"),
                         (!MtrOptions.NoDns && !string.IsNullOrEmpty(Item.HostPtr)) ? Item.HostPtr :
                             (string.IsNullOrEmpty(Item.Host) ? "请求超时" : Item.Host),
@@ -235,20 +310,22 @@ namespace WinMTRSharp
                         !MtrOptions.EnableGeoIP ? "暂缺" :
                             (string.IsNullOrEmpty(Item.Geo) ? string.Empty : Item.Geo)
                     };
-                    listViewItems[i] = new ListViewItem(row);
-                }
+                        listViewItems[i] = new ListViewItem(row);
+                    }
 
-                if (Num < MtrResultListLength - 1 && Item.Host == MtrIcmpTrace.HostName)
-                {
-                    rtParams.maxHop = Num + 1;
-                    break;
-                }
-                else if (Num == MtrResultListLength - 1 && Item.Host != MtrIcmpTrace.HostName)
-                {
-                    rtParams.maxHop = MtrOptions.HopLimit;
-                    break;
+                    if (Num < MtrResultListLength - 1 && Item.Host == MtrIcmpTrace.HostName)
+                    {
+                        rtParams.maxHop = Num + 1;
+                        break;
+                    }
+                    else if (Num == MtrResultListLength - 1 && Item.Host != MtrIcmpTrace.HostName)
+                    {
+                        rtParams.maxHop = MtrOptions.HopLimit;
+                        break;
+                    }
                 }
             }
+
             UpdateListViewMTR(listViewItems);
         }
 
@@ -262,9 +339,8 @@ namespace WinMTRSharp
             }
             else
             {
-                lock (listViewMTR.Tag)
+                lock (listViewLock)
                 {
-                    listViewMTR.Tag = "Updating";
                     listViewMTR.BeginUpdate();
                     listViewMTR.Items.Clear();
                     for (int i = 0; i < rtParams.maxHop; i++)
@@ -277,7 +353,6 @@ namespace WinMTRSharp
                     }
                     listViewItems = null;
                     listViewMTR.EndUpdate();
-                    listViewMTR.Tag = "Not Updating";
                 }
                 Application.DoEvents();
             }
@@ -312,38 +387,22 @@ namespace WinMTRSharp
             {
                 try
                 {
+                    // 使用.NET内置的Dns.GetHostAddresses进行域名解析
                     IPAddress[] records = Dns.GetHostAddresses(rtParams.hostName);
                     if (records.Length > 0)
+                    {
                         destip = records[0].ToString();
+                    }
                     if (string.IsNullOrEmpty(destip))
-                        throw new IOException();
+                    {
+                        MessageBox.Show("域名解析失败!", "错误", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                        goto onErr;
+                    }
                 }
-                catch
+                catch (Exception)
                 {
-                    try
-                    {
-                        List<ARecord> records = CustomDnsResolver.resolver.Resolve<ARecord>(rtParams.hostName, RecordType.A);
-                        if (records.Count > 0)
-                            destip = records[0].Address.ToString();
-                        if (string.IsNullOrEmpty(destip))
-                            throw new IOException();
-                    }
-                    catch
-                    {
-                        try
-                        {
-                            List<AaaaRecord> records = CustomDnsResolver.resolver.Resolve<AaaaRecord>(rtParams.hostName, RecordType.Aaaa);
-                            if (records.Count > 0)
-                                destip = records[0].Address.ToString();
-                            if (string.IsNullOrEmpty(destip))
-                                throw new IOException();
-                        }
-                        catch
-                        {
-                            MessageBox.Show("域名解析失败!", "错误", MessageBoxButtons.OK, MessageBoxIcon.Error);
-                            goto onErr;
-                        }
-                    }
+                    MessageBox.Show("域名解析失败!", "错误", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                    goto onErr;
                 }
             }
             else
@@ -352,7 +411,7 @@ namespace WinMTRSharp
             }
             rtParams.ipv6 = IPAddrHelper.IsIPv6(destip);
 
-            MtrResultList = new SynchronizedCollection<MtrResultItem>();
+            MtrResultList = new List<MtrResultItem>();
             for (int i = 0; i < rtParams.maxHop; i++)
             {
                 MtrResultList.Add(new MtrResultItem());
@@ -363,7 +422,6 @@ namespace WinMTRSharp
             MtrIcmpTrace.Ttl = Math.Max(64, MtrOptions.HopLimit);
 
             notifyIcon.Text = Application.ProductName + " - " + MtrIcmpTrace.HostName;
-            toolStripStatusLabelHostIP.AutoSize = true;
             if (rtParams.ipv6)
                 toolStripStatusLabelHostIP.Text = "IPv6地址: " + MtrIcmpTrace.HostName;
             else
@@ -376,12 +434,20 @@ namespace WinMTRSharp
             TracerTimer.AutoReset = true;
             TracerTimer.Start();
 
-            Thread.Sleep(500);
+            Thread.Sleep(MIN_DISPLAY_INTERVAL);
             DisplayTimer.Elapsed += new ElapsedEventHandler(Display);
-            DisplayTimer.Interval = Math.Max(500, MtrOptions.Interval);
+            DisplayTimer.Interval = Math.Max(MIN_DISPLAY_INTERVAL, MtrOptions.Interval);
             DisplayTimer.Enabled = true;
             DisplayTimer.AutoReset = true;
             DisplayTimer.Start();
+
+            // 启动动画
+            animationIndex = 0;
+            AnimationTimer.Elapsed += new ElapsedEventHandler(Animation_Tick);
+            AnimationTimer.Interval = 125;
+            AnimationTimer.Enabled = true;
+            AnimationTimer.AutoReset = true;
+            AnimationTimer.Start();
 
             btnStartStop.Enabled = true;
             return true;
@@ -430,6 +496,12 @@ namespace WinMTRSharp
             DisplayTimer.Stop();
             DisplayTimer.Enabled = false;
             DisplayTimer.Elapsed -= Display;
+
+            // 停止动画
+            AnimationTimer.Stop();
+            AnimationTimer.Enabled = false;
+            AnimationTimer.Elapsed -= Animation_Tick;
+            toolStripStatusLabelAnimation.Text = string.Empty;
 
             GC.Collect();
             GC.WaitForPendingFinalizers();
@@ -483,7 +555,7 @@ namespace WinMTRSharp
             IntPtr hdcDest;
             IntPtr hdcSrc;
 
-            lock (listViewMTR.Tag)
+            lock (listViewLock)
             {
                 this.Refresh();
                 listViewMTR.Refresh();
@@ -535,6 +607,10 @@ namespace WinMTRSharp
             notifyIcon.Icon = Properties.Resources.WinMTR;
             notifyIcon.Visible = true;
 
+            // 初始化ASN解析器
+            AsnResolver = CustomDnsResolver.CreateAsnResolver();
+            MtrAsnPtr = new MtrAsnPtr(AsnResolver);
+
             listViewMTR.AutoResizeColumns(ColumnHeaderAutoResizeStyle.HeaderSize);
             asColumnWidth = listViewMTR.Columns[1].Width;
             listViewMTR.Columns.RemoveAt(1);
@@ -542,15 +618,15 @@ namespace WinMTRSharp
             listViewMTR.Items.Clear();
             listViewMTR.DoubleBuffered(true);
 
-            toolStripStatusLabelVersion.Text = Application.ProductName
-                                               + " " + Program.appVersion.Major.ToString()
-                                               + "." + Program.appVersion.Minor.ToString();
             timerDateTime_Tick(sender, null);
 
             notifyIcon.Text = this.Text;
             loadSettings();
             readLRU();
             changeColumn();
+
+            // 触发一次窗体重绘以正确计算ListView尺寸
+            frmMain_Resize(this, EventArgs.Empty);
 
             try
             {
@@ -582,7 +658,7 @@ namespace WinMTRSharp
 
             using (WebClient client = new WebClient())
             {
-                client.Encoding = System.Text.Encoding.UTF8;
+                client.Encoding = Encoding.UTF8;
                 client.Headers.Add("User-Agent", Application.ProductName + " " + Program.appVersion.Major.ToString() + "." + Program.appVersion.Minor.ToString());
                 try
                 {
@@ -661,7 +737,7 @@ namespace WinMTRSharp
             }
             catch
             {
-                throw new System.IO.IOException();
+                throw new IOException();
             }
         }
         private void WriteCSVRow(StringBuilder result, int itemsCount, Func<int, bool> isColumnNeeded, Func<int, string> columnValue)
@@ -676,7 +752,7 @@ namespace WinMTRSharp
                     result.Append(",");
                 isFirstTime = false;
 
-                result.Append(String.Format("\"{0}\"", columnValue(i)));
+                result.Append(string.Format("\"{0}\"", columnValue(i)));
             }
             result.AppendLine();
         }
@@ -685,7 +761,7 @@ namespace WinMTRSharp
             DialogResult result = sfdCSV.ShowDialog();
             if (result == DialogResult.OK)
             {
-                lock (listViewMTR.Tag)
+                lock (listViewLock)
                 {
                     try
                     {
@@ -877,7 +953,11 @@ namespace WinMTRSharp
         {
             if (sender == this)
             {
-                listViewMTR.Size = new Size(this.Width - 40, this.Height - 103);
+                // 使用StatusStrip的位置作为ListView的底部边界，留出4像素间隙
+                int listViewHeight = statusStrip.Location.Y - listViewMTR.Location.Y - 4;
+                // 宽度：ClientSize减去ListView的X位置（16）和右边距（16）
+                int listViewWidth = this.ClientSize.Width - listViewMTR.Location.X - 16;
+                listViewMTR.Size = new Size(listViewWidth, listViewHeight);
                 listViewMTR.AutoResizeColumn(listViewMTR.Columns.Count - 1, ColumnHeaderAutoResizeStyle.HeaderSize);
                 if (listViewMTR.ClientSize.Width > listViewMTR.Width)
                 {

@@ -30,7 +30,6 @@ namespace WinMTRSharp
         private void InitializeComponent()
         {
             this.components = new System.ComponentModel.Container();
-            System.ComponentModel.ComponentResourceManager resources = new System.ComponentModel.ComponentResourceManager(typeof(frmOptions));
             this.gbAbout = new System.Windows.Forms.GroupBox();
             this.icoLogo = new System.Windows.Forms.PictureBox();
             this.lblInfo1 = new System.Windows.Forms.Label();
@@ -67,6 +66,7 @@ namespace WinMTRSharp
             this.gbAbout.Controls.Add(this.lblInfo2);
             this.gbAbout.Controls.Add(this.lblInfo3);
             this.gbAbout.Controls.Add(this.lblLink);
+            this.gbAbout.Font = new System.Drawing.Font("Microsoft YaHei UI", 9F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(134)));
             this.gbAbout.Location = new System.Drawing.Point(12, 5);
             this.gbAbout.Name = "gbAbout";
             this.gbAbout.Size = new System.Drawing.Size(411, 98);
@@ -85,27 +85,30 @@ namespace WinMTRSharp
             // lblInfo1
             // 
             this.lblInfo1.AutoSize = true;
+            this.lblInfo1.Font = new System.Drawing.Font("Microsoft YaHei UI", 10F, System.Drawing.FontStyle.Bold, System.Drawing.GraphicsUnit.Point, ((byte)(134)));
             this.lblInfo1.Location = new System.Drawing.Point(42, 12);
             this.lblInfo1.Name = "lblInfo1";
-            this.lblInfo1.Size = new System.Drawing.Size(41, 12);
+            this.lblInfo1.Size = new System.Drawing.Size(91, 25);
             this.lblInfo1.TabIndex = 1;
             this.lblInfo1.Text = "WinMTR";
             // 
             // lblInfo2
             // 
             this.lblInfo2.AutoSize = true;
+            this.lblInfo2.Font = new System.Drawing.Font("Microsoft YaHei UI", 9F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(134)));
             this.lblInfo2.Location = new System.Drawing.Point(42, 28);
             this.lblInfo2.Name = "lblInfo2";
-            this.lblInfo2.Size = new System.Drawing.Size(245, 12);
+            this.lblInfo2.Size = new System.Drawing.Size(333, 21);
             this.lblInfo2.TabIndex = 2;
             this.lblInfo2.Text = "适用于 Windows 的 traceroute && ping 工具";
             // 
             // lblInfo3
             // 
             this.lblInfo3.AutoSize = true;
-            this.lblInfo3.Location = new System.Drawing.Point(104, 57);
+            this.lblInfo3.Font = new System.Drawing.Font("Microsoft YaHei UI", 9F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(134)));
+            this.lblInfo3.Location = new System.Drawing.Point(94, 57);
             this.lblInfo3.Name = "lblInfo3";
-            this.lblInfo3.Size = new System.Drawing.Size(227, 12);
+            this.lblInfo3.Size = new System.Drawing.Size(301, 21);
             this.lblInfo3.TabIndex = 3;
             this.lblInfo3.Text = "VeryKuai VK加速器 - 只做极限延迟效果!";
             this.lblInfo3.TextAlign = System.Drawing.ContentAlignment.TopCenter;
@@ -113,13 +116,16 @@ namespace WinMTRSharp
             // lblLink
             // 
             this.lblLink.AutoSize = true;
-            this.lblLink.Location = new System.Drawing.Point(161, 73);
+            this.lblLink.Font = new System.Drawing.Font("Microsoft YaHei UI", 9F, System.Drawing.FontStyle.Underline, System.Drawing.GraphicsUnit.Point, ((byte)(134)));
+            this.lblLink.LinkColor = System.Drawing.Color.FromArgb(((int)(((byte)(0)))), ((int)(((byte)(102)))), ((int)(((byte)(204)))));
+            this.lblLink.Location = new System.Drawing.Point(151, 73);
             this.lblLink.Name = "lblLink";
-            this.lblLink.Size = new System.Drawing.Size(101, 12);
+            this.lblLink.Size = new System.Drawing.Size(153, 21);
             this.lblLink.TabIndex = 4;
             this.lblLink.TabStop = true;
             this.lblLink.Text = "www.verykuai.com";
             this.lblLink.TextAlign = System.Drawing.ContentAlignment.TopCenter;
+            this.lblLink.VisitedLinkColor = System.Drawing.Color.FromArgb(((int)(((byte)(102)))), ((int)(((byte)(0)))), ((int)(((byte)(204)))));
             this.lblLink.LinkClicked += new System.Windows.Forms.LinkLabelLinkClickedEventHandler(this.lblLink_LinkClicked);
             // 
             // gbSettings
@@ -137,19 +143,21 @@ namespace WinMTRSharp
             this.gbSettings.Controls.Add(this.lblPacketSize);
             this.gbSettings.Controls.Add(this.txtPacketSize);
             this.gbSettings.Controls.Add(this.chkEnableGeoIP);
-            this.gbSettings.Location = new System.Drawing.Point(12, 103);
+            this.gbSettings.Font = new System.Drawing.Font("Microsoft YaHei UI", 9F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(134)));
+            this.gbSettings.Location = new System.Drawing.Point(12, 109);
             this.gbSettings.Name = "gbSettings";
-            this.gbSettings.Size = new System.Drawing.Size(411, 132);
+            this.gbSettings.Size = new System.Drawing.Size(411, 138);
             this.gbSettings.TabIndex = 1;
             this.gbSettings.TabStop = false;
             // 
             // chkAsLookup
             // 
             this.chkAsLookup.AutoSize = true;
-            this.chkAsLookup.Location = new System.Drawing.Point(208, 101);
+            this.chkAsLookup.Font = new System.Drawing.Font("Microsoft YaHei UI", 9F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(134)));
+            this.chkAsLookup.Location = new System.Drawing.Point(208, 107);
             this.chkAsLookup.Name = "chkAsLookup";
-            this.chkAsLookup.Size = new System.Drawing.Size(120, 16);
-            this.chkAsLookup.TabIndex = 11;
+            this.chkAsLookup.Size = new System.Drawing.Size(160, 25);
+            this.chkAsLookup.TabIndex = 7;
             this.chkAsLookup.Text = "显示自治系统编号";
             this.chkAsLookup.TextAlign = System.Drawing.ContentAlignment.MiddleCenter;
             this.chkAsLookup.UseVisualStyleBackColor = true;
@@ -159,10 +167,11 @@ namespace WinMTRSharp
             this.chkNoDns.AutoSize = true;
             this.chkNoDns.Checked = true;
             this.chkNoDns.CheckState = System.Windows.Forms.CheckState.Checked;
-            this.chkNoDns.Location = new System.Drawing.Point(208, 74);
+            this.chkNoDns.Font = new System.Drawing.Font("Microsoft YaHei UI", 9F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(134)));
+            this.chkNoDns.Location = new System.Drawing.Point(208, 78);
             this.chkNoDns.Name = "chkNoDns";
-            this.chkNoDns.Size = new System.Drawing.Size(168, 16);
-            this.chkNoDns.TabIndex = 11;
+            this.chkNoDns.Size = new System.Drawing.Size(224, 25);
+            this.chkNoDns.TabIndex = 6;
             this.chkNoDns.Text = "不解析追踪结果中的主机名";
             this.chkNoDns.TextAlign = System.Drawing.ContentAlignment.MiddleCenter;
             this.chkNoDns.UseVisualStyleBackColor = true;
@@ -170,19 +179,21 @@ namespace WinMTRSharp
             // lblTimeout
             // 
             this.lblTimeout.AutoSize = true;
+            this.lblTimeout.Font = new System.Drawing.Font("Microsoft YaHei UI", 9F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(134)));
             this.lblTimeout.Location = new System.Drawing.Point(6, 21);
             this.lblTimeout.Name = "lblTimeout";
-            this.lblTimeout.Size = new System.Drawing.Size(95, 12);
-            this.lblTimeout.TabIndex = 0;
+            this.lblTimeout.Size = new System.Drawing.Size(120, 21);
+            this.lblTimeout.TabIndex = 12;
             this.lblTimeout.Text = "超时时间(毫秒):";
             // 
             // txtTimeout
             // 
+            this.txtTimeout.Font = new System.Drawing.Font("Microsoft YaHei UI", 9F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(134)));
             this.txtTimeout.Location = new System.Drawing.Point(106, 18);
             this.txtTimeout.Name = "txtTimeout";
             this.txtTimeout.PromptChar = ' ';
-            this.txtTimeout.Size = new System.Drawing.Size(75, 21);
-            this.txtTimeout.TabIndex = 1;
+            this.txtTimeout.Size = new System.Drawing.Size(75, 28);
+            this.txtTimeout.TabIndex = 0;
             this.txtTimeout.Text = "2000";
             this.txtTimeout.ValidatingType = typeof(int);
             this.txtTimeout.TypeValidationCompleted += new System.Windows.Forms.TypeValidationEventHandler(this.txtTimeout_TypeValidationCompleted);
@@ -190,19 +201,21 @@ namespace WinMTRSharp
             // lblInterval
             // 
             this.lblInterval.AutoSize = true;
-            this.lblInterval.Location = new System.Drawing.Point(6, 48);
+            this.lblInterval.Font = new System.Drawing.Font("Microsoft YaHei UI", 9F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(134)));
+            this.lblInterval.Location = new System.Drawing.Point(6, 50);
             this.lblInterval.Name = "lblInterval";
-            this.lblInterval.Size = new System.Drawing.Size(71, 12);
-            this.lblInterval.TabIndex = 2;
+            this.lblInterval.Size = new System.Drawing.Size(88, 21);
+            this.lblInterval.TabIndex = 13;
             this.lblInterval.Text = "间隔(毫秒):";
             // 
             // txtInterval
             // 
-            this.txtInterval.Location = new System.Drawing.Point(106, 45);
+            this.txtInterval.Font = new System.Drawing.Font("Microsoft YaHei UI", 9F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(134)));
+            this.txtInterval.Location = new System.Drawing.Point(106, 47);
             this.txtInterval.Name = "txtInterval";
             this.txtInterval.PromptChar = ' ';
-            this.txtInterval.Size = new System.Drawing.Size(75, 21);
-            this.txtInterval.TabIndex = 3;
+            this.txtInterval.Size = new System.Drawing.Size(75, 28);
+            this.txtInterval.TabIndex = 1;
             this.txtInterval.Text = "500";
             this.txtInterval.ValidatingType = typeof(int);
             this.txtInterval.TypeValidationCompleted += new System.Windows.Forms.TypeValidationEventHandler(this.txtInterval_TypeValidationCompleted);
@@ -210,19 +223,21 @@ namespace WinMTRSharp
             // lblMaxHops
             // 
             this.lblMaxHops.AutoSize = true;
-            this.lblMaxHops.Location = new System.Drawing.Point(6, 75);
+            this.lblMaxHops.Font = new System.Drawing.Font("Microsoft YaHei UI", 9F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(134)));
+            this.lblMaxHops.Location = new System.Drawing.Point(6, 79);
             this.lblMaxHops.Name = "lblMaxHops";
-            this.lblMaxHops.Size = new System.Drawing.Size(71, 12);
-            this.lblMaxHops.TabIndex = 4;
+            this.lblMaxHops.Size = new System.Drawing.Size(94, 21);
+            this.lblMaxHops.TabIndex = 14;
             this.lblMaxHops.Text = "最大跃点数:";
             // 
             // txtMaxHops
             // 
-            this.txtMaxHops.Location = new System.Drawing.Point(106, 72);
+            this.txtMaxHops.Font = new System.Drawing.Font("Microsoft YaHei UI", 9F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(134)));
+            this.txtMaxHops.Location = new System.Drawing.Point(106, 76);
             this.txtMaxHops.Name = "txtMaxHops";
             this.txtMaxHops.PromptChar = ' ';
-            this.txtMaxHops.Size = new System.Drawing.Size(75, 21);
-            this.txtMaxHops.TabIndex = 5;
+            this.txtMaxHops.Size = new System.Drawing.Size(75, 28);
+            this.txtMaxHops.TabIndex = 2;
             this.txtMaxHops.Text = "30";
             this.txtMaxHops.ValidatingType = typeof(int);
             this.txtMaxHops.TypeValidationCompleted += new System.Windows.Forms.TypeValidationEventHandler(this.txtMaxHops_TypeValidationCompleted);
@@ -230,19 +245,21 @@ namespace WinMTRSharp
             // lblCountSize
             // 
             this.lblCountSize.AutoSize = true;
+            this.lblCountSize.Font = new System.Drawing.Font("Microsoft YaHei UI", 9F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(134)));
             this.lblCountSize.Location = new System.Drawing.Point(206, 21);
             this.lblCountSize.Name = "lblCountSize";
-            this.lblCountSize.Size = new System.Drawing.Size(83, 12);
-            this.lblCountSize.TabIndex = 8;
+            this.lblCountSize.Size = new System.Drawing.Size(110, 21);
+            this.lblCountSize.TabIndex = 16;
             this.lblCountSize.Text = "最大测试次数:";
             // 
             // txtCountSize
             // 
+            this.txtCountSize.Font = new System.Drawing.Font("Microsoft YaHei UI", 9F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(134)));
             this.txtCountSize.Location = new System.Drawing.Point(306, 18);
             this.txtCountSize.Name = "txtCountSize";
             this.txtCountSize.PromptChar = ' ';
-            this.txtCountSize.Size = new System.Drawing.Size(75, 21);
-            this.txtCountSize.TabIndex = 9;
+            this.txtCountSize.Size = new System.Drawing.Size(75, 28);
+            this.txtCountSize.TabIndex = 5;
             this.txtCountSize.Text = "1000";
             this.txtCountSize.ValidatingType = typeof(int);
             this.txtCountSize.TypeValidationCompleted += new System.Windows.Forms.TypeValidationEventHandler(this.txtCountSize_TypeValidationCompleted);
@@ -250,19 +267,21 @@ namespace WinMTRSharp
             // lblPacketSize
             // 
             this.lblPacketSize.AutoSize = true;
-            this.lblPacketSize.Location = new System.Drawing.Point(6, 102);
+            this.lblPacketSize.Font = new System.Drawing.Font("Microsoft YaHei UI", 9F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(134)));
+            this.lblPacketSize.Location = new System.Drawing.Point(6, 108);
             this.lblPacketSize.Name = "lblPacketSize";
-            this.lblPacketSize.Size = new System.Drawing.Size(71, 12);
-            this.lblPacketSize.TabIndex = 6;
+            this.lblPacketSize.Size = new System.Drawing.Size(94, 21);
+            this.lblPacketSize.TabIndex = 15;
             this.lblPacketSize.Text = "数据包大小:";
             // 
             // txtPacketSize
             // 
-            this.txtPacketSize.Location = new System.Drawing.Point(106, 99);
+            this.txtPacketSize.Font = new System.Drawing.Font("Microsoft YaHei UI", 9F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(134)));
+            this.txtPacketSize.Location = new System.Drawing.Point(106, 105);
             this.txtPacketSize.Name = "txtPacketSize";
             this.txtPacketSize.PromptChar = ' ';
-            this.txtPacketSize.Size = new System.Drawing.Size(75, 21);
-            this.txtPacketSize.TabIndex = 7;
+            this.txtPacketSize.Size = new System.Drawing.Size(75, 28);
+            this.txtPacketSize.TabIndex = 3;
             this.txtPacketSize.Text = "64";
             this.txtPacketSize.ValidatingType = typeof(int);
             this.txtPacketSize.TypeValidationCompleted += new System.Windows.Forms.TypeValidationEventHandler(this.txtPacketSize_TypeValidationCompleted);
@@ -272,10 +291,11 @@ namespace WinMTRSharp
             this.chkEnableGeoIP.AutoSize = true;
             this.chkEnableGeoIP.Checked = true;
             this.chkEnableGeoIP.CheckState = System.Windows.Forms.CheckState.Checked;
-            this.chkEnableGeoIP.Location = new System.Drawing.Point(208, 47);
+            this.chkEnableGeoIP.Font = new System.Drawing.Font("Microsoft YaHei UI", 9F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(134)));
+            this.chkEnableGeoIP.Location = new System.Drawing.Point(208, 49);
             this.chkEnableGeoIP.Name = "chkEnableGeoIP";
-            this.chkEnableGeoIP.Size = new System.Drawing.Size(120, 16);
-            this.chkEnableGeoIP.TabIndex = 10;
+            this.chkEnableGeoIP.Size = new System.Drawing.Size(160, 25);
+            this.chkEnableGeoIP.TabIndex = 4;
             this.chkEnableGeoIP.Text = "查询地理位置信息";
             this.chkEnableGeoIP.TextAlign = System.Drawing.ContentAlignment.MiddleCenter;
             this.chkEnableGeoIP.UseVisualStyleBackColor = true;
@@ -283,22 +303,26 @@ namespace WinMTRSharp
             // btnOk
             // 
             this.btnOk.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Bottom | System.Windows.Forms.AnchorStyles.Right)));
-            this.btnOk.Location = new System.Drawing.Point(267, 241);
+            this.btnOk.Font = new System.Drawing.Font("Microsoft YaHei UI", 9F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(134)));
+            this.btnOk.Location = new System.Drawing.Point(267, 258);
             this.btnOk.Name = "btnOk";
-            this.btnOk.Size = new System.Drawing.Size(75, 21);
-            this.btnOk.TabIndex = 2;
+            this.btnOk.Size = new System.Drawing.Size(75, 26);
+            this.btnOk.TabIndex = 8;
             this.btnOk.Text = "确定(&O)";
+            this.btnOk.UseVisualStyleBackColor = true;
             this.btnOk.Click += new System.EventHandler(this.btnOk_Click);
             // 
             // btnCancel
             // 
             this.btnCancel.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Bottom | System.Windows.Forms.AnchorStyles.Right)));
             this.btnCancel.DialogResult = System.Windows.Forms.DialogResult.Cancel;
-            this.btnCancel.Location = new System.Drawing.Point(348, 241);
+            this.btnCancel.Font = new System.Drawing.Font("Microsoft YaHei UI", 9F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(134)));
+            this.btnCancel.Location = new System.Drawing.Point(348, 258);
             this.btnCancel.Name = "btnCancel";
-            this.btnCancel.Size = new System.Drawing.Size(75, 21);
-            this.btnCancel.TabIndex = 3;
+            this.btnCancel.Size = new System.Drawing.Size(75, 26);
+            this.btnCancel.TabIndex = 9;
             this.btnCancel.Text = "取消(&C)";
+            this.btnCancel.UseVisualStyleBackColor = true;
             this.btnCancel.Click += new System.EventHandler(this.btnCancel_Click);
             // 
             // toolTip
@@ -309,27 +333,31 @@ namespace WinMTRSharp
             // btnDefault
             // 
             this.btnDefault.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Bottom | System.Windows.Forms.AnchorStyles.Right)));
-            this.btnDefault.Location = new System.Drawing.Point(12, 241);
+            this.btnDefault.Font = new System.Drawing.Font("Microsoft YaHei UI", 9F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(134)));
+            this.btnDefault.Location = new System.Drawing.Point(12, 258);
             this.btnDefault.Name = "btnDefault";
-            this.btnDefault.Size = new System.Drawing.Size(75, 21);
-            this.btnDefault.TabIndex = 4;
+            this.btnDefault.Size = new System.Drawing.Size(75, 26);
+            this.btnDefault.TabIndex = 10;
             this.btnDefault.Text = "默认值(&D)";
+            this.btnDefault.UseVisualStyleBackColor = true;
             this.btnDefault.Click += new System.EventHandler(this.btnDefault_Click);
             // 
             // frmOptions
             // 
             this.AcceptButton = this.btnOk;
-            this.AutoScaleDimensions = new System.Drawing.SizeF(6F, 12F);
+            this.AutoScaleDimensions = new System.Drawing.SizeF(10F, 21F);
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
+            this.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(248)))), ((int)(((byte)(248)))), ((int)(((byte)(248)))));
             this.CancelButton = this.btnCancel;
-            this.ClientSize = new System.Drawing.Size(435, 273);
+            this.ClientSize = new System.Drawing.Size(435, 295);
             this.Controls.Add(this.btnDefault);
             this.Controls.Add(this.gbAbout);
             this.Controls.Add(this.gbSettings);
             this.Controls.Add(this.btnOk);
             this.Controls.Add(this.btnCancel);
+            this.Font = new System.Drawing.Font("Microsoft YaHei UI", 9F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(134)));
             this.FormBorderStyle = System.Windows.Forms.FormBorderStyle.FixedDialog;
-            this.Icon = Properties.Resources.WinMTR;
+            this.Icon = global::WinMTRSharp.Properties.Resources.WinMTR;
             this.MaximizeBox = false;
             this.MinimizeBox = false;
             this.Name = "frmOptions";
