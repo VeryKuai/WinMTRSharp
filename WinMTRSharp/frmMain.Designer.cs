@@ -31,17 +31,19 @@ namespace WinMTRSharp
         private void InitializeComponent()
         {
             this.components = new System.ComponentModel.Container();
-            System.Windows.Forms.ListViewItem listViewItem17 = new System.Windows.Forms.ListViewItem(new string[] {
+            System.Windows.Forms.ListViewItem listViewItem6 = new System.Windows.Forms.ListViewItem(new string[] {
             "000",
             "AS888888",
-            "8888:8888:8888:8888::1",
-            "888.8%",
-            "88888",
-            "88888",
-            "888.8",
-            "888.8",
-            "888.8",
-            ""}, -1);
+            "2888:8888:8888:8888::1",
+            "100.0",
+            "18888",
+            "18888",
+            "188.8",
+            "188.8",
+            "188.8",
+            "188.8",
+            "188.8",
+            "XXX-XXX-XXX XXX-XXXXX"}, -1);
             this.lblHost = new System.Windows.Forms.Label();
             this.cboHostList = new System.Windows.Forms.ComboBox();
             this.btnStartStop = new System.Windows.Forms.Button();
@@ -50,8 +52,8 @@ namespace WinMTRSharp
             this.btnExport = new System.Windows.Forms.Button();
             this.statusStrip = new System.Windows.Forms.StatusStrip();
             this.toolStripStatusLabelAnimation = new System.Windows.Forms.ToolStripStatusLabel();
-            this.toolStripStatusLabelHostIP = new System.Windows.Forms.ToolStripStatusLabel();
             this.toolStripStatusLabelPlaceholder = new System.Windows.Forms.ToolStripStatusLabel();
+            this.toolStripStatusLabelHostIP = new System.Windows.Forms.ToolStripStatusLabel();
             this.toolStripStatusLabelWebsite = new System.Windows.Forms.ToolStripStatusLabel();
             this.lblDateTime = new System.Windows.Forms.Label();
             this.timerDateTime = new System.Windows.Forms.Timer(this.components);
@@ -105,7 +107,7 @@ namespace WinMTRSharp
             // btnStartStop
             // 
             this.btnStartStop.Font = new System.Drawing.Font("Microsoft YaHei UI", 9F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(134)));
-            this.btnStartStop.Location = new System.Drawing.Point(328, 11);
+            this.btnStartStop.Location = new System.Drawing.Point(325, 11);
             this.btnStartStop.Name = "btnStartStop";
             this.btnStartStop.Size = new System.Drawing.Size(75, 26);
             this.btnStartStop.TabIndex = 2;
@@ -116,7 +118,7 @@ namespace WinMTRSharp
             // btnOption
             // 
             this.btnOption.Font = new System.Drawing.Font("Microsoft YaHei UI", 9F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(134)));
-            this.btnOption.Location = new System.Drawing.Point(416, 11);
+            this.btnOption.Location = new System.Drawing.Point(406, 11);
             this.btnOption.Name = "btnOption";
             this.btnOption.Size = new System.Drawing.Size(75, 26);
             this.btnOption.TabIndex = 3;
@@ -127,7 +129,7 @@ namespace WinMTRSharp
             // btnScreenshot
             // 
             this.btnScreenshot.Font = new System.Drawing.Font("Microsoft YaHei UI", 9F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(134)));
-            this.btnScreenshot.Location = new System.Drawing.Point(504, 11);
+            this.btnScreenshot.Location = new System.Drawing.Point(487, 11);
             this.btnScreenshot.Name = "btnScreenshot";
             this.btnScreenshot.Size = new System.Drawing.Size(75, 26);
             this.btnScreenshot.TabIndex = 4;
@@ -138,7 +140,7 @@ namespace WinMTRSharp
             // btnExport
             // 
             this.btnExport.Font = new System.Drawing.Font("Microsoft YaHei UI", 9F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(134)));
-            this.btnExport.Location = new System.Drawing.Point(592, 11);
+            this.btnExport.Location = new System.Drawing.Point(568, 12);
             this.btnExport.Name = "btnExport";
             this.btnExport.Size = new System.Drawing.Size(75, 26);
             this.btnExport.TabIndex = 5;
@@ -172,6 +174,13 @@ namespace WinMTRSharp
             this.toolStripStatusLabelAnimation.Size = new System.Drawing.Size(20, 21);
             this.toolStripStatusLabelAnimation.TextAlign = System.Drawing.ContentAlignment.MiddleLeft;
             // 
+            // toolStripStatusLabelPlaceholder
+            // 
+            this.toolStripStatusLabelPlaceholder.AutoSize = false;
+            this.toolStripStatusLabelPlaceholder.Font = new System.Drawing.Font("Microsoft YaHei UI", 9F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(134)));
+            this.toolStripStatusLabelPlaceholder.Name = "toolStripStatusLabelPlaceholder";
+            this.toolStripStatusLabelPlaceholder.Size = new System.Drawing.Size(543, 19);
+            // 
             // toolStripStatusLabelHostIP
             // 
             this.toolStripStatusLabelHostIP.AutoSize = false;
@@ -180,13 +189,6 @@ namespace WinMTRSharp
             this.toolStripStatusLabelHostIP.Name = "toolStripStatusLabelHostIP";
             this.toolStripStatusLabelHostIP.Size = new System.Drawing.Size(175, 21);
             this.toolStripStatusLabelHostIP.TextAlign = System.Drawing.ContentAlignment.MiddleRight;
-            // 
-            // toolStripStatusLabelPlaceholder
-            // 
-            this.toolStripStatusLabelPlaceholder.AutoSize = false;
-            this.toolStripStatusLabelPlaceholder.Font = new System.Drawing.Font("Microsoft YaHei UI", 9F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(134)));
-            this.toolStripStatusLabelPlaceholder.Name = "toolStripStatusLabelPlaceholder";
-            this.toolStripStatusLabelPlaceholder.Size = new System.Drawing.Size(543, 19);
             // 
             // toolStripStatusLabelWebsite
             // 
@@ -208,7 +210,7 @@ namespace WinMTRSharp
             this.lblDateTime.Anchor = ((System.Windows.Forms.AnchorStyles)((System.Windows.Forms.AnchorStyles.Top | System.Windows.Forms.AnchorStyles.Right)));
             this.lblDateTime.Font = new System.Drawing.Font("Microsoft YaHei UI", 9F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(134)));
             this.lblDateTime.ForeColor = System.Drawing.Color.FromArgb(((int)(((byte)(102)))), ((int)(((byte)(102)))), ((int)(((byte)(102)))));
-            this.lblDateTime.Location = new System.Drawing.Point(672, 16);
+            this.lblDateTime.Location = new System.Drawing.Point(672, 15);
             this.lblDateTime.Name = "lblDateTime";
             this.lblDateTime.Size = new System.Drawing.Size(200, 17);
             this.lblDateTime.TabIndex = 7;
@@ -256,7 +258,7 @@ namespace WinMTRSharp
             this.listViewMTR.HeaderStyle = System.Windows.Forms.ColumnHeaderStyle.Nonclickable;
             this.listViewMTR.HideSelection = false;
             this.listViewMTR.Items.AddRange(new System.Windows.Forms.ListViewItem[] {
-            listViewItem17});
+            listViewItem6});
             this.listViewMTR.LabelWrap = false;
             this.listViewMTR.Location = new System.Drawing.Point(16, 48);
             this.listViewMTR.MultiSelect = false;
@@ -264,7 +266,7 @@ namespace WinMTRSharp
             this.listViewMTR.ShowGroups = false;
             this.listViewMTR.Size = new System.Drawing.Size(852, 336);
             this.listViewMTR.TabIndex = 8;
-            this.listViewMTR.Tag = "Not Updating";
+            this.listViewMTR.Tag = "";
             this.listViewMTR.UseCompatibleStateImageBehavior = false;
             this.listViewMTR.View = System.Windows.Forms.View.Details;
             this.listViewMTR.ItemSelectionChanged += new System.Windows.Forms.ListViewItemSelectionChangedEventHandler(this.listViewMTR_ItemSelectionChanged);
@@ -323,11 +325,11 @@ namespace WinMTRSharp
             // 
             this.chStDev.Text = "标准差";
             this.chStDev.TextAlign = System.Windows.Forms.HorizontalAlignment.Right;
+            this.chStDev.Width = 120;
             // 
             // chGeo
             // 
             this.chGeo.Text = "地理位置";
-            this.chGeo.Width = 120;
             // 
             // notifyIcon
             // 
@@ -373,15 +375,15 @@ namespace WinMTRSharp
             this.AutoScaleMode = System.Windows.Forms.AutoScaleMode.Font;
             this.BackColor = System.Drawing.Color.FromArgb(((int)(((byte)(248)))), ((int)(((byte)(248)))), ((int)(((byte)(248)))));
             this.ClientSize = new System.Drawing.Size(884, 414);
-            this.Controls.Add(this.listViewMTR);
-            this.Controls.Add(this.lblDateTime);
-            this.Controls.Add(this.statusStrip);
-            this.Controls.Add(this.btnStartStop);
+            this.Controls.Add(this.btnExport);
             this.Controls.Add(this.btnOption);
             this.Controls.Add(this.btnScreenshot);
-            this.Controls.Add(this.btnExport);
+            this.Controls.Add(this.btnStartStop);
             this.Controls.Add(this.cboHostList);
+            this.Controls.Add(this.lblDateTime);
             this.Controls.Add(this.lblHost);
+            this.Controls.Add(this.listViewMTR);
+            this.Controls.Add(this.statusStrip);
             this.Font = new System.Drawing.Font("Microsoft YaHei UI", 9F, System.Drawing.FontStyle.Regular, System.Drawing.GraphicsUnit.Point, ((byte)(134)));
             this.MaximumSize = new System.Drawing.Size(1920, 1200);
             this.MinimumSize = new System.Drawing.Size(902, 462);
